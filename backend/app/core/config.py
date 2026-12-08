@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     admin_display_name: str = "Owner"
     app_secret: str = "change-this-app-secret-in-production"
     public_api_base_url: str = "http://localhost:8000"
+    # Read-only export for the Crestwell server (orders without customer data). Empty = the export is closed.
+    export_api_key: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from app.api.routes import export
 from app.api.routes import ads_finance, agents, analytics, auth, callbacks, connections, delivery, integrations, orders, payments, products, profit, stores
 
 api_router = APIRouter(prefix="/api/v1")
@@ -17,3 +18,4 @@ api_router.include_router(payments.router)
 api_router.include_router(analytics.router)
 
 api_router.include_router(profit.router)
+api_router.include_router(export.router)
