@@ -20,6 +20,11 @@ const EMPTY_BOARD = {
   orders: []
 }
 
+// Buckets the agent actively works: always load every order, not just page one.
+const WORK_BUCKETS = new Set(['NEW', 'FOLLOW_UP', 'READY', 'BLACKLIST'])
+// Safety cap: 25 pages x 200 = 5000 orders.
+const MAX_BOARD_PAGES = 25
+
 const EMPTY_MANUAL = {
   product_id: '',
   offer_id: '',
@@ -112,18 +117,41 @@ export default function WorkspacePage() {
     setError('')
 
     try {
-      const params = new URLSearchParams({
-        bucket: nextBucket,
-        limit: '200'
-      })
+      // The API returns at most PAGE_SIZE orders per call. Work buckets must be
+      // complete, otherwise orders past the first page (e.g. a lead just moved to
+      // Follow-up) are invisible and the client-side search cannot find them.
+      const PAGE_SIZE = 200
+      const fetchAll = WORK_BUCKETS.has(nextBucket)
+      let data = null
+      let orders = []
 
-      if (nextProductId) params.set('product_id', nextProductId)
+      for (let page = 0; page < MAX_BOARD_PAGES; page += 1) {
+        const params = new URLSearchParams({
+          bucket: nextBucket,
+          limit: String(PAGE_SIZE),
+          offset: String(page * PAGE_SIZE)
+        })
 
-      const data = await api(`/orders/agent-board?${params.toString()}`)
+        if (nextProductId) params.set('product_id', nextProductId)
+
+        const chunk = await api(`/orders/agent-board?${params.toString()}`)
+        if (!data) data = chunk
+
+        const chunkOrders = chunk.orders || []
+        orders = orders.concat(chunkOrders)
+
+        if (!fetchAll || chunkOrders.length < PAGE_SIZE) break
+      }
+
+      const seen = new Set()
       const safe = {
         counts: data.counts || EMPTY_BOARD.counts,
         products: data.products || [],
-        orders: data.orders || []
+        orders: orders.filter(order => {
+          if (seen.has(order.id)) return false
+          seen.add(order.id)
+          return true
+        })
       }
 
       setBoard(safe)

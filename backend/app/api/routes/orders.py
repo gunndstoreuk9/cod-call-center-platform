@@ -650,7 +650,10 @@ def agent_board(
 
     rows = (
         q.order_by(
-            Order.created_at.asc()
+            Order.created_at.asc(),
+            # Tie-breaker: imported batches share created_at, and offset
+            # paging needs a stable order or rows repeat/vanish across pages.
+            Order.id.asc(),
         )
         .offset(max(offset, 0))
         .limit(

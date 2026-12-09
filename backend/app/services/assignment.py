@@ -11,6 +11,7 @@ from app.models import AgentProduct, Order, User
 OPEN_CALL_STATUSES = (
     "NEW",
     "NO_ANSWER",
+    "VOICEMAIL",
     "BUSY",
     "CALLBACK",
     "FOLLOW_UP",
